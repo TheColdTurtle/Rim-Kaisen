@@ -16,6 +16,8 @@ namespace JJKMod
             "JJK_Boss_Jogo_Kind",
             "JJK_Boss_Hanami_Kind",
             "JJK_Boss_CursedWomb_Kind",   // evolves into Dagon
+            "JJK_Womb_FingerBearer_Kind",
+            "JJK_Womb_Naoya_Kind",
             "JJK_Boss_Mahito_Kind",
         };
 
@@ -46,6 +48,9 @@ namespace JJKMod
             // Escort of lesser curses scaled off the remaining threat points.
             float escortPoints = Mathf.Max(150f, parms.points * 0.5f) * (RimKaisenMod.Settings?.curseThreatFactor ?? 1f);
             List<Pawn> escort = CursedSpiritUtil.SpawnPack(map, entry, escortPoints, 20);
+            var phase = boss.TryGetComp<CompPhaseShift>();
+            if (phase?.Props.guardCount > 0 && escort.Count > 0)
+                phase.AssignGuards(escort);
 
             var targets = new List<Pawn> { boss };
             targets.AddRange(escort);

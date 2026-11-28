@@ -27,6 +27,7 @@ namespace JJKMod
         // Grade + technique hediffs
         public static HediffDef JJK_SorcererGrade;
         public static HediffDef JJK_FlowingRedScale;
+        public static HediffDef JJK_ProjectionFrames;
         public static HediffDef JJK_ShikigamiBond;
         public static HediffDef JJK_BlackFlashSurge;
         public static HediffDef JJK_TechniqueSealed;

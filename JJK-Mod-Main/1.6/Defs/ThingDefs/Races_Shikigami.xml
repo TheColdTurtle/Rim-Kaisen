@@ -116,6 +116,9 @@
     <defName>JJK_Nue</defName>
     <label>nue</label>
     <description>A winged shikigami crackling with cursed lightning. Quick and harrying.</description>
+    <comps>
+      <li Class="JJKMod.CompProperties_NueFlightArt" />
+    </comps>
     <statBases>
       <MoveSpeed>7.5</MoveSpeed>
       <ArmorRating_Sharp>0.2</ArmorRating_Sharp>
@@ -640,9 +643,9 @@
     <lifeStages>
       <li>
         <bodyGraphicData>
-          <texPath>Things/Pawn/Shikigami/Crow/Crow</texPath>
+          <texPath>Things/Pawn/Animal/Duck/DuckMale</texPath>
           <drawSize>0.8</drawSize>
-          <color>(255, 255, 255)</color>
+          <color>(95, 95, 104)</color>
           <shadowData><volume>(0.15, 0.15, 0.15)</volume></shadowData>
         </bodyGraphicData>
       </li>

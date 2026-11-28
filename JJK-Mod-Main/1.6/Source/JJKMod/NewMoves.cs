@@ -41,24 +41,29 @@ namespace JJKMod
         public override void Start(bool consumeEnergy = true)
         {
             base.Start(consumeEnergy);
-            Pawn target = curTarget.Pawn;
-            Map map = pawn?.Map;
-            if (target == null || map == null || target.Dead || !target.Spawned) return;
+            if (pawn == null) return;
+            Strike(pawn, curTarget.Pawn, BaseDamage * Mathf.Max(0.5f, pawn.GetStatValue(JJK_DefOf.JJK_CTOutput)));
+        }
+
+        // Shared with boss curses (CompProjectionBoss), which cannot hold TMF abilities.
+        public static void Strike(Pawn caster, Pawn target, float total)
+        {
+            Map map = caster?.Map;
+            if (target == null || map == null || target.Dead || !target.Spawned || target.Map != map) return;
 
             // Dash: step to a free cell beside the target.
             IntVec3 dest = CellFinder.StandableCellNear(target.Position, map, 1.9f);
-            if (dest.IsValid && dest != pawn.Position)
+            if (dest.IsValid && dest != caster.Position)
             {
-                pawn.Position = dest;
-                pawn.Notify_Teleported(false, true);
+                caster.Position = dest;
+                caster.Notify_Teleported(false, true);
             }
 
-            float total = BaseDamage * Mathf.Max(0.5f, pawn.GetStatValue(JJK_DefOf.JJK_CTOutput));
             int chunks = Mathf.Max(1, Mathf.RoundToInt(total / Chunk));
             for (int i = 0; i < chunks; i++)
             {
                 if (target.Dead) break;
-                target.TakeDamage(new DamageInfo(DamageDefOf.Blunt, Chunk, 0.4f, -1f, pawn));
+                target.TakeDamage(new DamageInfo(DamageDefOf.Blunt, Chunk, 0.4f, -1f, caster));
             }
             if (target.Spawned) FleckMaker.ThrowMicroSparks(target.DrawPos, map);
         }

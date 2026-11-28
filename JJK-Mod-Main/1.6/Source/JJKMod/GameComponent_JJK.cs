@@ -38,8 +38,11 @@ namespace JJKMod
         private HashSet<Pawn> calamityUnlocked = new HashSet<Pawn>();
         private Dictionary<Pawn, TenShadowsData> tenShadows = new Dictionary<Pawn, TenShadowsData>();
         private Dictionary<Pawn, TechniqueMasteryData> techniqueMastery = new Dictionary<Pawn, TechniqueMasteryData>();
-        // Idle Transfiguration: how many transfigured souls each sorcerer has stored.
+        // Idle Transfiguration: older saves stored counts without appearance data.
         private Dictionary<Pawn, int> storedSouls = new Dictionary<Pawn, int>();
+        private Dictionary<Pawn, StoredSoulAppearances> storedSoulAppearances = new Dictionary<Pawn, StoredSoulAppearances>();
+        private List<Pawn> soulAppearanceKeysWorking;
+        private List<StoredSoulAppearances> soulAppearanceValuesWorking;
         // Cursed Spirit Manipulation: the curses each manipulator has absorbed.
         private Dictionary<Pawn, AbsorbedCurseData> absorbedCurses = new Dictionary<Pawn, AbsorbedCurseData>();
         // How much insight into OTHER bodies each RCT sorcerer has accumulated by
@@ -126,7 +129,9 @@ namespace JJKMod
         public int GetStoredSouls(Pawn pawn)
         {
             if (pawn == null) return 0;
-            return storedSouls.TryGetValue(pawn, out int n) ? n : 0;
+            storedSouls.TryGetValue(pawn, out int legacyCount);
+            storedSoulAppearances.TryGetValue(pawn, out var appearances);
+            return legacyCount + (appearances?.Variants.Count ?? 0);
         }
 
         public void AddStoredSoul(Pawn pawn, int count = 1)
@@ -136,9 +141,27 @@ namespace JJKMod
             storedSouls[pawn] = c + count;
         }
 
-        public bool ConsumeStoredSoul(Pawn pawn)
+        public void StoreSoulAppearance(Pawn pawn, int appearance)
         {
-            if (pawn == null || !storedSouls.TryGetValue(pawn, out int c) || c <= 0) return false;
+            if (!storedSoulAppearances.TryGetValue(pawn, out var appearances))
+                storedSoulAppearances[pawn] = appearances = new StoredSoulAppearances();
+            appearances.Variants.Add(appearance);
+        }
+
+        public bool ConsumeStoredSoul(Pawn pawn) => ConsumeStoredSoul(pawn, out _);
+
+        public bool ConsumeStoredSoul(Pawn pawn, out int appearance)
+        {
+            appearance = CompTransfiguredSoulAppearance.Unassigned;
+            if (pawn == null) return false;
+            if (storedSoulAppearances.TryGetValue(pawn, out var appearances) && appearances.Variants.Count > 0)
+            {
+                appearance = appearances.Variants[0];
+                appearances.Variants.RemoveAt(0);
+                if (appearances.Variants.Count == 0) storedSoulAppearances.Remove(pawn);
+                return true;
+            }
+            if (!storedSouls.TryGetValue(pawn, out int c) || c <= 0) return false;
             storedSouls[pawn] = c - 1;
             return true;
         }
@@ -350,6 +373,7 @@ namespace JJKMod
                 tenShadows.RemoveAll(kvp => kvp.Key == null || kvp.Key.Destroyed);
                 techniqueMastery.RemoveAll(kvp => kvp.Key == null || kvp.Key.Destroyed);
                 storedSouls.RemoveAll(kvp => kvp.Key == null || kvp.Key.Destroyed);
+                storedSoulAppearances.RemoveAll(kvp => kvp.Key == null || kvp.Key.Destroyed);
                 absorbedCurses.RemoveAll(kvp => kvp.Key == null || kvp.Key.Destroyed);
                 menderInsight.RemoveAll(kvp => kvp.Key == null || kvp.Key.Destroyed);
                 lastCastTree.RemoveAll(kvp => kvp.Key == null || kvp.Key.Destroyed);
@@ -365,6 +389,8 @@ namespace JJKMod
                 ref masteryKeysWorking, ref masteryValuesWorking);
             Scribe_Collections.Look(ref storedSouls, "storedSouls", LookMode.Reference, LookMode.Value,
                 ref soulKeysWorking, ref soulValuesWorking);
+            Scribe_Collections.Look(ref storedSoulAppearances, "storedSoulAppearances", LookMode.Reference, LookMode.Deep,
+                ref soulAppearanceKeysWorking, ref soulAppearanceValuesWorking);
             Scribe_Collections.Look(ref absorbedCurses, "absorbedCurses", LookMode.Reference, LookMode.Deep,
                 ref curseKeysWorking, ref curseValuesWorking);
             Scribe_Collections.Look(ref menderInsight, "menderInsight", LookMode.Reference, LookMode.Value,
@@ -379,6 +405,7 @@ namespace JJKMod
                 if (tenShadows == null) tenShadows = new Dictionary<Pawn, TenShadowsData>();
                 if (techniqueMastery == null) techniqueMastery = new Dictionary<Pawn, TechniqueMasteryData>();
                 if (storedSouls == null) storedSouls = new Dictionary<Pawn, int>();
+                if (storedSoulAppearances == null) storedSoulAppearances = new Dictionary<Pawn, StoredSoulAppearances>();
                 if (absorbedCurses == null) absorbedCurses = new Dictionary<Pawn, AbsorbedCurseData>();
                 if (menderInsight == null) menderInsight = new Dictionary<Pawn, int>();
                 // Drop any references that failed to resolve.
@@ -387,6 +414,7 @@ namespace JJKMod
                 tenShadows.RemoveAll(kvp => kvp.Key == null || kvp.Value == null);
                 techniqueMastery.RemoveAll(kvp => kvp.Key == null || kvp.Value == null);
                 storedSouls.RemoveAll(kvp => kvp.Key == null);
+                storedSoulAppearances.RemoveAll(kvp => kvp.Key == null || kvp.Value == null);
                 absorbedCurses.RemoveAll(kvp => kvp.Key == null || kvp.Value == null);
                 menderInsight.RemoveAll(kvp => kvp.Key == null);
             }

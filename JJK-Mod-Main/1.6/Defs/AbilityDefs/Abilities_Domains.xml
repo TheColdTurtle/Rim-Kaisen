@@ -387,8 +387,8 @@
   <TaranMagicFramework.AbilityDef ParentName="JJK_DomainBase">
     <defName>JJK_Domain_Projection</defName>
     <label>domain expansion: time cell moon palace</label>
-    <description>Manifest a lunar hall where the 24-frame rule is absolute. Anything that MOVES inside the domain is cut by the frames themselves - standing perfectly still is the only safety, and standing still means never escaping. Your own power swells while you stand at its heart.</description>
-    <uiSkillIcon>UI/Icons/CursedTechniques/ProjectionSorcery</uiSkillIcon>
+    <description>A path of flesh leads to a vast eye in a dark, womb-like chamber. The sure-hit imposes Projection Sorcery's 24-frame rule on individual cells. Moving inflicts cuts and freezes the target. Forced movement while frozen can sever a limb.</description>
+    <uiSkillIcon>UI/Icons/CursedTechniques/TimeCellMoonPalace</uiSkillIcon>
     <abilityTrees>
       <li>JJK_CT_Projection</li>
     </abilityTrees>
@@ -399,8 +399,10 @@
              that are moving when it fires. Freeze or bleed. -->
         <pulseDamage>Cut</pulseDamage>
         <pulseAmount>26</pulseAmount>
-        <pulseIntervalTicks>60</pulseIntervalTicks>
-        <pulseOnlyMoving>true</pulseOnlyMoving>
+        <pulseIntervalTicks>6</pulseIntervalTicks>
+        <cellularProjection>true</cellularProjection>
+        <pulseStunTicks>95</pulseStunTicks>
+        <durationWithoutResourceTicks>1200</durationWithoutResourceTicks>
         <upkeepPerTick>0.05</upkeepPerTick>
         <sureHitStrain>14</sureHitStrain>
       </li>

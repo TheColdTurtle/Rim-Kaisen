@@ -29,6 +29,7 @@ namespace JJKMod
         // Hostiles within domainTriggerRadius needed before the domain opens.
         public int domainTriggerCount = 2;
         public float domainTriggerRadius = 20f;
+        public int domainCooldownTicks = 250;
 
         public CompProperties_BossCurse() { compClass = typeof(CompBossCurse); }
     }
@@ -88,6 +89,7 @@ namespace JJKMod
                     && CountHostilesNear(boss, Props.domainTriggerRadius) >= Props.domainTriggerCount)
                 {
                     manager.Open(boss, Props.domain);
+                    nextDomainCheckTick = now + Mathf.Max(250, Props.domainCooldownTicks);
                 }
             }
         }
@@ -143,6 +145,9 @@ namespace JJKMod
     public class CompProperties_PhaseShift : CompProperties
     {
         public float hpFraction = 0.5f;
+        public int matureAfterTicks;
+        public bool stationary;
+        public int guardCount;
         public PawnKindDef becomesKind;
         public HediffDef gainHediff;
         public string transitionKey;   // translation key for the letter/message
@@ -153,6 +158,9 @@ namespace JJKMod
     public class CompPhaseShift : ThingComp
     {
         private bool triggered;
+        private int ticksOnMap;
+        private bool guardsSpawned;
+        private List<Pawn> guards = new List<Pawn>();
 
         public CompProperties_PhaseShift Props => (CompProperties_PhaseShift)props;
 
@@ -161,10 +169,38 @@ namespace JJKMod
             if (triggered) return;
             Pawn pawn = parent as Pawn;
             if (pawn == null || !pawn.Spawned || pawn.Dead) return;
+            if (Props.matureAfterTicks > 0) ticksOnMap++;
+            if (Props.guardCount > 0 && pawn.IsHashIntervalTick(60)) MaintainGuards(pawn);
+            if (pendingDamageTransition || (Props.matureAfterTicks > 0 && ticksOnMap >= Props.matureAfterTicks))
+            {
+                Transition(pawn);
+                return;
+            }
             if (!pawn.IsHashIntervalTick(60)) return;
 
             float hp = pawn.health.summaryHealth.SummaryHealthPercent;
-            if (hp > Props.hpFraction) return;
+            if (Props.hpFraction <= 0f || hp > Props.hpFraction) return;
+            Transition(pawn);
+        }
+
+        public override void PostPostApplyDamage(DamageInfo dinfo, float totalDamageDealt)
+        {
+            if (triggered || Props.matureAfterTicks <= 0 || Props.hpFraction <= 0f || totalDamageDealt <= 0f) return;
+            if (parent is Pawn pawn && pawn.Spawned && !pawn.Dead
+                && pawn.health.summaryHealth.SummaryHealthPercent <= Props.hpFraction)
+                pendingDamageTransition = true;
+        }
+
+        private bool pendingDamageTransition;
+
+        public void AssignGuards(List<Pawn> escort)
+        {
+            guards = escort;
+            guardsSpawned = true;
+        }
+
+        private void Transition(Pawn pawn)
+        {
             triggered = true;
 
             Map map = pawn.Map;
@@ -176,8 +212,9 @@ namespace JJKMod
                 FleckMaker.ThrowSmoke(pawn.DrawPos, map, 4f);
                 Pawn evolved = PawnGenerator.GeneratePawn(Props.becomesKind, pawn.Faction);
                 GameComponent_JJK.Instance?.TransferControlledCurse(pawn, evolved);
+                Rot4 rotation = pawn.Rotation;
                 pawn.Destroy(DestroyMode.Vanish);
-                GenSpawn.Spawn(evolved, pos, map, Rot4.Random);
+                GenSpawn.Spawn(evolved, pos, map, rotation);
                 if (evolved.Faction == null
                     && evolved.mindState?.mentalStateHandler != null)
                 {
@@ -194,6 +231,26 @@ namespace JJKMod
             }
         }
 
+        private void MaintainGuards(Pawn pawn)
+        {
+            if (!guardsSpawned)
+            {
+                guardsSpawned = true;
+                if (pawn.Faction == null)
+                    guards = CursedSpiritUtil.SpawnPack(pawn.Map, pawn.Position, 300f, Props.guardCount);
+            }
+            if (pawn.Faction != null) return;
+            guards.RemoveAll(guard => guard == null || guard.Dead || guard.Destroyed);
+            foreach (Pawn guard in guards)
+            {
+                if (!guard.Spawned || guard.Map != pawn.Map || guard.Faction != null || guard.Downed
+                    || guard.Position.DistanceToSquared(pawn.Position) <= 100
+                    || guard.CurJob?.def == JobDefOf.Goto) continue;
+                IntVec3 destination = CellFinder.RandomClosewalkCellNear(pawn.Position, pawn.Map, 3);
+                guard.jobs?.StartJob(JobMaker.MakeJob(JobDefOf.Goto, destination), Verse.AI.JobCondition.InterruptForced);
+            }
+        }
+
         private static void Notify(string key, Pawn pawn, Map map)
         {
             if (key.NullOrEmpty()) return;
@@ -205,6 +262,11 @@ namespace JJKMod
         {
             base.PostExposeData();
             Scribe_Values.Look(ref triggered, "jjk_phaseTriggered", false);
+            Scribe_Values.Look(ref ticksOnMap, "jjk_phaseTicksOnMap");
+            Scribe_Values.Look(ref guardsSpawned, "jjk_phaseGuardsSpawned");
+            Scribe_Values.Look(ref pendingDamageTransition, "jjk_phaseDamagePending");
+            Scribe_Collections.Look(ref guards, "jjk_phaseGuards", LookMode.Reference);
+            if (Scribe.mode == LoadSaveMode.PostLoadInit && guards == null) guards = new List<Pawn>();
         }
     }
 }

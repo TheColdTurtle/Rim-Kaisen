@@ -44,6 +44,9 @@
         <armorPenetration>0.3</armorPenetration>
       </li>
     </tools>
+    <comps>
+      <li Class="JJKMod.CompProperties_TransfiguredSoulAppearance" />
+    </comps>
     <race>
       <body>QuadrupedAnimalWithPawsAndTail</body>
       <baseBodySize>1.0</baseBodySize>

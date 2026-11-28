@@ -42,6 +42,8 @@ namespace JJKMod
         // Moon Palace: anything that moves inside the domain is cut). Standing
         // still is safe - but standing still means not escaping.
         public bool pulseOnlyMoving = false;
+        public bool cellularProjection;
+        public int durationWithoutResourceTicks;
 
         // When a stun domain collapses, everyone caught inside keeps a residual
         // stun that scales with how long the domain was held (Unlimited Void: the

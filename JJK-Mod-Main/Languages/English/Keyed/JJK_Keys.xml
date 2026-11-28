@@ -151,4 +151,6 @@
   <JJK_VowOvertime>Overtime: 120% technique output (18:00-08:00 local time).</JJK_VowOvertime>
   <JJK_ReserveRecovery>Innate reserve recovery: x{0}</JJK_ReserveRecovery>
   <JJK_CastPracticeProgress>Casting practice: {0}/40 rewards available; window resets in {1}. Each paid cast grants 3 base grade XP and 2 mastery. Free controls grant none; successful puppet orders qualify through core costs. Kills, lessons and study have separate rewards.</JJK_CastPracticeProgress>
+  <JJK_PhaseFingerBearer>The amber womb splits open and a finger bearer emerges.</JJK_PhaseFingerBearer>
+  <JJK_PhaseNaoya>Naoya's cursed womb sheds its shell and emerges as a mature vengeful cursed spirit.</JJK_PhaseNaoya>
 </LanguageData>

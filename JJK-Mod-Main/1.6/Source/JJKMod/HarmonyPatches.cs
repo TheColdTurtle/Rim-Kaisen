@@ -473,6 +473,7 @@ namespace JJKMod
             if (respawningAfterLoad || __instance == null) return;
             if (__instance.Dead || !__instance.Spawned || __instance.Faction != null) return;
             if (!JJK_Utils.IsCursedSpirit(__instance)) return;
+            if (__instance.TryGetComp<CompPhaseShift>()?.Props.stationary == true) return;
             if (__instance.MentalStateDef == MentalStateDefOf.ManhunterPermanent) return;
             __instance.mindState?.mentalStateHandler?.TryStartMentalState(
                 MentalStateDefOf.ManhunterPermanent, null, true);

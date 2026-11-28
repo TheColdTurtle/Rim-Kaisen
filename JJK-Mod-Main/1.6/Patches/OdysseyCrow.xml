@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <Operation Class="PatchOperationFindMod">
+    <mods>
+      <li>Odyssey</li>
+    </mods>
+    <match Class="PatchOperationReplace">
+      <xpath>Defs/PawnKindDef[defName="JJK_CursedCrow"]/lifeStages/li/bodyGraphicData</xpath>
+      <value>
+        <bodyGraphicData>
+          <texPath>Things/Pawn/Animal/Crow/Crow</texPath>
+          <drawSize>0.8</drawSize>
+          <shadowData><volume>(0.15, 0.15, 0.15)</volume></shadowData>
+        </bodyGraphicData>
+      </value>
+    </match>
+  </Operation>
+</Patch>

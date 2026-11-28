@@ -71,6 +71,7 @@ namespace JJKMod
             foreach (Pawn curse in deployed)
             {
                 if (!curse.Spawned || curse.Map != owner.Map || curse.Downed || curse.Faction != owner.Faction
+                    || curse.TryGetComp<CompPhaseShift>()?.Props.stationary == true
                     || curse.TryGetComp<CompBossPattern>()?.Busy == true) continue;
                 Pawn enemy = curse.Map.mapPawns.AllPawnsSpawned.Where(p => !p.Dead && !p.Downed && p.HostileTo(owner)
                     && p.Position.DistanceToSquared(curse.Position) <= 625

@@ -15,7 +15,7 @@ namespace JJKMod
     {
         private class Visual
         {
-            public Mesh floor, motif;
+            public Mesh floor, motif, projectionEye, projectionParticles;
             public readonly HashSet<IntVec3> visible = new HashSet<IntVec3>();
             public readonly List<Matrix4x4[]> edges = new List<Matrix4x4[]>();
             public HashSet<IntVec3> interior;
@@ -67,9 +67,92 @@ namespace JJKMod
             foreach (var batch in v.edges)
                 Graphics.DrawMeshInstanced(MeshPool.plane10, 0, v.edgeMaterial, batch);
             if (d.Props.isSimpleDomain) return;
+            if (d.Props.cellularProjection)
+            {
+                DrawTinted(v.floor, new Color(.015f, .008f, .025f, .88f));
+                DrawTinted(v.motif, new Color(.47f, .12f, .17f, .83f));
+                DrawTinted(v.projectionEye, new Color(.85f, .61f, .56f, .9f));
+                DrawTinted(v.projectionParticles, new Color(.47f, .36f, .56f, .38f));
+                DrawProjectionFilm(d, map, v.visible);
+                return;
+            }
             Color tint = d.Props.barrierColor;
             Graphics.DrawMesh(v.floor, Vector3.zero, Quaternion.identity, SolidColorMaterials.SimpleSolidColorMaterial(new Color(tint.r * .2f, tint.g * .2f, tint.b * .2f, .35f)), 0);
             Graphics.DrawMesh(v.motif, Vector3.zero, Quaternion.identity, SolidColorMaterials.SimpleSolidColorMaterial(new Color(tint.r, tint.g, tint.b, .28f)), 0);
+        }
+
+        private static void DrawTinted(Mesh mesh, Color color)
+        {
+            if (mesh == null) return;
+            Graphics.DrawMesh(mesh, Vector3.zero, Quaternion.identity, SolidColorMaterials.SimpleSolidColorMaterial(color), 0);
+        }
+
+        private static void DrawProjectionFilm(ActiveDomain domain, Map map, HashSet<IntVec3> visible)
+        {
+            if (!visible.Contains(domain.center)) return;
+            float altitude = AltitudeLayer.MetaOverlays.AltitudeFor();
+            Vector3 start = domain.center.ToVector3Shifted();
+            var rim = SolidColorMaterials.SimpleSolidColorMaterial(new Color(.91f, .84f, .98f, .88f));
+            var inner = SolidColorMaterials.SimpleSolidColorMaterial(new Color(.24f, .16f, .34f, .95f));
+            foreach (var entry in domain.projectionPositions)
+            {
+                int elapsed = domain.ageTicks - entry.Value.entered;
+                Pawn target = entry.Key;
+                if (elapsed >= 18 || !target.Spawned || target.Map != map || !visible.Contains(target.Position)) continue;
+                Vector3 end = target.DrawPos;
+                Quaternion angle = Quaternion.AngleAxis((end - start).AngleFlat(), Vector3.up);
+                for (int frame = 0; frame < 4; frame++)
+                {
+                    float progress = (elapsed - frame * 2) / 12f;
+                    if (progress < 0f || progress > 1f) continue;
+                    Vector3 position = Vector3.Lerp(start, end, progress);
+                    IntVec3 cell = position.ToIntVec3();
+                    if (!visible.Contains(cell)) continue;
+                    position.y = altitude;
+                    Graphics.DrawMesh(MeshPool.plane10,
+                        Matrix4x4.TRS(position, angle, new Vector3(.32f, 1f, .43f)), rim, 0);
+                    position.y += .002f;
+                    Graphics.DrawMesh(MeshPool.plane10,
+                        Matrix4x4.TRS(position, angle, new Vector3(.21f, 1f, .31f)), inner, 0);
+                }
+            }
+        }
+
+        private static void ProjectionStage(Visual visual, ActiveDomain domain, float altitude)
+        {
+            var path = new List<IntVec3>();
+            var eye = new List<IntVec3>();
+            var particles = new List<IntVec3>();
+            IntVec3 forward = new Rot4(domain.stageFacing).FacingCell;
+            int eyeDepth = Mathf.Clamp(Mathf.RoundToInt(domain.Radius * .53f), 4, 9);
+            foreach (IntVec3 cell in visual.visible)
+            {
+                IntVec3 delta = cell - domain.center;
+                int side = Mathf.Abs(delta.x * forward.z - delta.z * forward.x);
+                int depth = -(delta.x * forward.x + delta.z * forward.z);
+                int eyeRow = Mathf.Abs(depth - eyeDepth);
+                bool almond = side <= 4 && eyeRow <= 2 && side + 2 * eyeRow <= 6;
+                if (almond)
+                {
+                    if (side == 0 && eyeRow <= 1) continue;
+                    if (side + 2 * eyeRow >= 5) path.Add(cell);
+                    else eye.Add(cell);
+                }
+                else if (side <= 1 && depth >= -eyeDepth && depth < eyeDepth) path.Add(cell);
+                else if ((delta.x * delta.x + 7 * delta.z * delta.z + delta.x * delta.z) % 59 == 7)
+                    particles.Add(cell);
+            }
+            visual.motif = MeshFor(path, altitude + .003f);
+            visual.projectionEye = MeshFor(eye, altitude + .004f);
+            visual.projectionParticles = MeshFor(particles, altitude + .004f);
+        }
+
+        private static void DestroyMeshes(Visual visual)
+        {
+            if (visual.floor != null) UnityEngine.Object.Destroy(visual.floor);
+            if (visual.motif != null) UnityEngine.Object.Destroy(visual.motif);
+            if (visual.projectionEye != null) UnityEngine.Object.Destroy(visual.projectionEye);
+            if (visual.projectionParticles != null) UnityEngine.Object.Destroy(visual.projectionParticles);
         }
 
         private static Visual Prepare(ActiveDomain d, Map map)
@@ -80,8 +163,7 @@ namespace JJKMod
             if (v.interior != interior || v.cellCount != interior.Count || v.fogVersion != version)
             {
                 liveVisuals.Add(v);
-                if (v.floor != null) UnityEngine.Object.Destroy(v.floor);
-                if (v.motif != null) UnityEngine.Object.Destroy(v.motif);
+                DestroyMeshes(v);
                 v.visible.Clear();
                 foreach (var cell in interior)
                     if (cell.InBounds(map) && !cell.Fogged(map)) v.visible.Add(cell);
@@ -89,7 +171,8 @@ namespace JJKMod
                 {
                     float h = AltitudeLayer.Terrain.AltitudeFor() + .025f;
                     v.floor = MeshFor(v.visible, h);
-                    v.motif = MeshFor(v.visible.Where(c => Pattern(d.sourceAbility.defName, c.x - d.center.x, c.z - d.center.z) != 0), h + .003f);
+                    if (d.Props.cellularProjection) ProjectionStage(v, d, h);
+                    else v.motif = MeshFor(v.visible.Where(c => Pattern(d.sourceAbility.defName, c.x - d.center.x, c.z - d.center.z) != 0), h + .003f);
                 }
                 // Use vanilla field-edge texture, rotations, altitude and map-edge rule.
                 // Cache the instance transforms instead of clearing/scanning a full map grid every frame.
@@ -119,8 +202,7 @@ namespace JJKMod
         public static void Release(ActiveDomain d)
         {
             if (!cache.TryGetValue(d, out var v)) return;
-            if (v.floor != null) UnityEngine.Object.Destroy(v.floor);
-            if (v.motif != null) UnityEngine.Object.Destroy(v.motif);
+            DestroyMeshes(v);
             liveVisuals.Remove(v);
             cache.Remove(d);
         }
@@ -128,8 +210,7 @@ namespace JJKMod
         {
             foreach (var v in liveVisuals)
             {
-                if (v.floor != null) UnityEngine.Object.Destroy(v.floor);
-                if (v.motif != null) UnityEngine.Object.Destroy(v.motif);
+                DestroyMeshes(v);
             }
             liveVisuals.Clear(); cache = new ConditionalWeakTable<ActiveDomain, Visual>();
         }

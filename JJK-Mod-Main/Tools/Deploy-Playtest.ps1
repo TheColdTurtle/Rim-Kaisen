@@ -31,8 +31,17 @@ $taskFiles += '1.6\Defs\Misc\CampaignPresentation.xml', 'Languages\English\Keyed
 $taskFiles += '1.6\Defs\ThingDefs\Races_CursedSpirits.xml'
 $taskFiles += 'Languages\English\Keyed\JJK_Settings.xml'
 $taskFiles += '1.6\Defs\AbilityDefs\Abilities_CT_Basic.xml', '1.6\Defs\AbilityDefs\Abilities_CT_Moves2.xml', '1.6\Defs\Misc\LegacyTechniques.xml'
-foreach ($taskCanonTool in @('FesteringBlade', 'MeiMeiAxe', 'Kamutoke', 'Hiten', 'KusakabeKatana', 'OkkotsuKatana')) {
+foreach ($taskCanonTool in @('FesteringBlade', 'MeiMeiAxe', 'Kamutoke', 'Hiten', 'KusakabeKatana', 'OkkotsuKatana',
+    'DragonBone', 'SlaughterDemon', 'InvertedSpearOfHeaven', 'SplitSoulKatana', 'NobaraHammer', 'PlayfulCloud',
+    'BlackSword', 'NanamiBluntSword', 'NyoiStaff')) {
     $taskFiles += 'Textures\Things\Item\Equipment\CursedTools\' + $taskCanonTool + '.png'
+}
+$taskFiles += 'Textures\UI\Icons\CursedTechniques\ExecutionersSword.png'
+# Reviewed RimWorld-perspective shikigami, including every direction of each set.
+foreach ($taskStyleAnimal in @('DivineDog', 'Rabbit', 'Toad')) {
+    foreach ($taskStyleDirection in @('east', 'north', 'south')) {
+        $taskFiles += 'Textures\Things\Pawn\Shikigami\' + $taskStyleAnimal + '\' + $taskStyleAnimal + '_' + $taskStyleDirection + '.png'
+    }
 }
 # Only these newly owned asset folders; never overwrite the installed artwork wholesale.
 foreach ($taskAssetFolder in @('Sounds\JJK\Combat', 'Textures\JJK\Presentation')) {

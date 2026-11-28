@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThingDef ParentName="JJK_CursedSpiritRaceBase">
+    <defName>JJK_Womb_FingerBearer</defName>
+    <label>finger bearer cursed womb</label>
+    <description>A motionless amber womb guarded by lesser curses. If left alone, it hatches into a finger bearer after two hours.</description>
+    <statBases><MoveSpeed>0</MoveSpeed></statBases>
+    <race>
+      <baseBodySize>1</baseBodySize><baseHealthScale>1.25</baseHealthScale>
+      <manhunterOnDamageChance>0</manhunterOnDamageChance><manhunterOnTameFailChance>0</manhunterOnTameFailChance>
+    </race>
+    <comps><li Class="JJKMod.CompProperties_PhaseShift">
+      <stationary>true</stationary><guardCount>4</guardCount><hpFraction>0</hpFraction>
+      <matureAfterTicks>5000</matureAfterTicks><becomesKind>JJK_Curse_FingerBearer_Kind</becomesKind>
+      <transitionKey>JJK_PhaseFingerBearer</transitionKey>
+    </li></comps>
+    <modExtensions><li Class="JJKMod.CursedSpiritExtension"><grade>Special</grade><uniqueBoss>true</uniqueBoss><residueOnExorcise>15</residueOnExorcise></li></modExtensions>
+  </ThingDef>
+
+  <ThingDef ParentName="JJK_CursedSpiritRaceBase">
+    <defName>JJK_Womb_Naoya</defName>
+    <label>Naoya's cursed womb</label>
+    <description>A swift, segmented vengeful curse. If it survives on the map for an hour and a half, the shell gives way to Naoya's mature form.</description>
+    <statBases><MoveSpeed>9.5</MoveSpeed><ArmorRating_Sharp>0.2</ArmorRating_Sharp></statBases>
+    <race><baseBodySize>1.2</baseBodySize><baseHealthScale>1.5</baseHealthScale></race>
+    <tools><li>
+      <label>shell ram</label><capacities><li>Blunt</li></capacities><power>10</power>
+      <cooldownTime>1.2</cooldownTime><linkedBodyPartsGroup>HeadAttackTool</linkedBodyPartsGroup>
+      <ensureLinkedBodyPartsGroupAlwaysUsable>true</ensureLinkedBodyPartsGroupAlwaysUsable>
+    </li></tools>
+    <comps><li Class="JJKMod.CompProperties_PhaseShift">
+      <hpFraction>0</hpFraction><matureAfterTicks>3750</matureAfterTicks><becomesKind>JJK_Boss_Naoya_Kind</becomesKind>
+      <transitionKey>JJK_PhaseNaoya</transitionKey>
+    </li></comps>
+    <modExtensions><li Class="JJKMod.CursedSpiritExtension"><grade>Grade1</grade><uniqueBoss>true</uniqueBoss><residueOnExorcise>20</residueOnExorcise></li></modExtensions>
+  </ThingDef>
+
+  <ThingDef ParentName="JJK_CursedSpiritRaceBase">
+    <defName>JJK_Boss_Naoya</defName>
+    <label>Vengeful Cursed Spirit Naoya Zenin</label>
+    <description>A vengeful spirit inside a violet-gray shell. In combat Naoya runs Projection Sorcery's 24 frames: it crosses the battlefield at extraordinary speed, blinks in with Top Speed Punch, freezes targets with Frame Freeze and on contact, and opens Time Cell Moon Palace when confronted by nearby enemies.</description>
+    <!-- MoveSpeed and cooldownTime are the values with JJK_ProjectionFrames off;
+         CompProjectionBoss holds the frames in combat (x1.8 speed, x0.6 melee
+         cooldown), giving the same ~15 speed / 1.55 s swing as before. The swing
+         must stay longer than the 60-tick on-hit freeze or it stun-locks. -->
+    <statBases><MoveSpeed>8.5</MoveSpeed><ArmorRating_Sharp>0.4</ArmorRating_Sharp><ArmorRating_Blunt>0.3</ArmorRating_Blunt></statBases>
+    <race><baseBodySize>2.15</baseBodySize><baseHealthScale>3</baseHealthScale></race>
+    <tools><li>
+      <label>projection strike</label><capacities><li>Blunt</li></capacities><power>26</power>
+      <cooldownTime>2.6</cooldownTime><armorPenetration>0.35</armorPenetration>
+      <linkedBodyPartsGroup>HeadAttackTool</linkedBodyPartsGroup><ensureLinkedBodyPartsGroupAlwaysUsable>true</ensureLinkedBodyPartsGroupAlwaysUsable>
+    </li></tools>
+    <comps><li Class="JJKMod.CompProperties_BossCurse">
+      <domain>JJK_Domain_Projection</domain><domainTriggerCount>2</domainTriggerCount>
+      <domainTriggerRadius>12</domainTriggerRadius><domainCooldownTicks>6000</domainCooldownTicks>
+    </li><li Class="JJKMod.CompProperties_ProjectionBoss">
+      <punchDamage>40</punchDamage><punchCooldownTicks>300</punchCooldownTicks>
+      <freezeStunTicks>90</freezeStunTicks><freezeCooldownTicks>240</freezeCooldownTicks>
+    </li></comps>
+    <modExtensions><li Class="JJKMod.CursedSpiritExtension"><grade>Special</grade><uniqueBoss>true</uniqueBoss><residueOnExorcise>80</residueOnExorcise></li></modExtensions>
+  </ThingDef>
+
+  <PawnKindDef ParentName="JJK_CurseKindBase">
+    <defName>JJK_Womb_FingerBearer_Kind</defName><label>finger bearer cursed womb</label><race>JJK_Womb_FingerBearer</race><combatPower>180</combatPower>
+    <lifeStages><li><bodyGraphicData>
+      <texPath>Things/Pawn/Curse/FingerBearerWomb</texPath><drawSize>1.65</drawSize>
+      <shadowData><volume>(0.35, 0.3, 0.35)</volume></shadowData>
+    </bodyGraphicData></li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="JJK_CurseKindBase">
+    <defName>JJK_Womb_Naoya_Kind</defName><label>Naoya's cursed womb</label><race>JJK_Womb_Naoya</race><combatPower>235</combatPower>
+    <lifeStages><li><bodyGraphicData>
+      <texPath>Things/Pawn/Curse/NaoyaWomb</texPath><drawSize>1.9</drawSize>
+      <shadowData><volume>(0.35, 0.3, 0.35)</volume></shadowData>
+    </bodyGraphicData></li></lifeStages>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="JJK_CurseKindBase">
+    <defName>JJK_Boss_Naoya_Kind</defName><label>Vengeful Cursed Spirit Naoya Zenin</label><race>JJK_Boss_Naoya</race><combatPower>820</combatPower>
+    <lifeStages><li><bodyGraphicData>
+      <texPath>Things/Pawn/Curse/Naoya</texPath><drawSize>2.7</drawSize>
+      <shadowData><volume>(0.35, 0.3, 0.35)</volume></shadowData>
+    </bodyGraphicData></li></lifeStages>
+  </PawnKindDef>
+</Defs>

@@ -75,6 +75,9 @@ namespace JJKMod
         public IntVec3 center;
         public AbilityDef sourceAbility;
         public int ageTicks;
+        public int stageFacing = Rot4.South.AsInt;
+        internal readonly Dictionary<Pawn, (IntVec3 position, int entered)> projectionPositions =
+            new Dictionary<Pawn, (IntVec3, int)>();
 
         // Simple Domain only: remaining durability before it shatters under a
         // hostile domain's sure-hit. Set from props.simpleDomainIntegrity at cast.
@@ -116,6 +119,7 @@ namespace JJKMod
             Scribe_Defs.Look(ref sourceAbility, "sourceAbility");
             Scribe_Values.Look(ref center, "center");
             Scribe_Values.Look(ref ageTicks, "ageTicks");
+            Scribe_Values.Look(ref stageFacing, "stageFacing", Rot4.South.AsInt);
             Scribe_Values.Look(ref integrity, "integrity");
             Scribe_Values.Look(ref refinement, "refinement");
             Scribe_Collections.Look(ref summons, "summons", LookMode.Reference);
@@ -246,6 +250,7 @@ namespace JJKMod
                 caster = caster,
                 center = caster.Position,
                 sourceAbility = sourceAbility,
+                stageFacing = caster.Rotation.AsInt,
                 ageTicks = 0
             };
             DomainExtension openingProps = sourceAbility.GetModExtension<DomainExtension>();
@@ -563,6 +568,11 @@ namespace JJKMod
                 // Cursed-energy upkeep, reduced by the caster's efficiency.
                 AbilityResource res = caster.GetComp<CompAbilities>()
                     ?.GetAbilityResource(JJK_DefOf.JJK_CursedEnergy);
+                if (res == null && props.durationWithoutResourceTicks > 0 && d.ageTicks >= props.durationWithoutResourceTicks)
+                {
+                    Collapse(d, voluntary: false);
+                    continue;
+                }
                 if (res != null)
                 {
                     float efficiency = Mathf.Max(0.01f,
@@ -594,7 +604,8 @@ namespace JJKMod
                     && d.ageTicks % Mathf.Max(1, props.pulseIntervalTicks) == 0)
                 {
                     Pulse(d, props);
-                    WearDownSimpleDomains(d, props);
+                    if (!props.cellularProjection || d.ageTicks % 60 == 0)
+                        WearDownSimpleDomains(d, props);
                 }
             }
         }
@@ -811,6 +822,12 @@ namespace JJKMod
             Pawn caster = d.caster;
             using var exposure = new MahoragaExposure(MahoragaPhenomena.ForAbility(d.sourceAbility), caster);
 
+            if (props.cellularProjection)
+            {
+                PulseCellularProjection(d, props);
+                return;
+            }
+
             FleckCreationData flash = FleckMaker.GetDataStatic(
                 d.center.ToVector3Shifted(), map, FleckDefOf.PsycastAreaEffect, d.Radius * 1.5f);
             flash.instanceColor = props.barrierColor;
@@ -838,6 +855,51 @@ namespace JJKMod
 
                 ApplyPulse(p, caster, props, doDamage, dmg, stunTicks, resist);
             }
+        }
+
+        private void PulseCellularProjection(ActiveDomain domain, DomainExtension props)
+        {
+            var positions = domain.projectionPositions;
+            var exposed = HostilesInside(domain).ToList();
+            if (positions.Count > 0)
+            {
+                var current = new HashSet<Pawn>(exposed);
+                foreach (Pawn absent in positions.Keys.Where(pawn => !current.Contains(pawn)).ToList())
+                    positions.Remove(absent);
+            }
+            float output = Mathf.Max(0.5f, domain.caster.GetStatValue(JJK_DefOf.JJK_CTOutput)) * MasteryFactor(domain);
+            foreach (Pawn target in exposed)
+            {
+                if (!IsHostileInside(domain, target)) continue;
+                bool tracked = positions.TryGetValue(target, out var previous);
+                bool displaced = tracked && previous.position != target.Position;
+                positions[target] = (target.Position, tracked ? previous.entered : domain.ageTicks);
+                var stunner = target.stances?.stunner;
+                if (!displaced && !(target.pather?.MovingNow ?? false)) continue;
+                if (TryConsumeFallingBlossom(target)) continue;
+                float resistance = Mathf.Clamp01(target.GetStatValue(JJK_DefOf.JJK_DomainSureHitResist));
+                float strength = output * (1f - resistance);
+                if (strength <= 0f) continue;
+                bool forcedWhileFrozen = displaced && stunner?.Stunned == true;
+                stunner?.StunFor(Mathf.RoundToInt(props.pulseStunTicks * (1f - resistance)), domain.caster);
+                if (forcedWhileFrozen)
+                {
+                    var limbs = target.health.hediffSet.GetNotMissingParts()
+                        .Where(part => part.def.tags != null && (part.def.tags.Contains(BodyPartTagDefOf.MovingLimbCore)
+                            || part.def.tags.Contains(BodyPartTagDefOf.ManipulationLimbCore))).ToList();
+                    if (limbs.TryRandomElement(out var limb))
+                        ProjectionCut(domain.caster, target, props.pulseAmount * 3f * strength, limb);
+                }
+                for (int i = 0; i < 4 && !target.Dead && target.Spawned; i++)
+                    ProjectionCut(domain.caster, target, props.pulseAmount * strength / 4f);
+            }
+        }
+
+        private static void ProjectionCut(Pawn caster, Pawn target, float amount, BodyPartRecord part = null)
+        {
+            var damage = new DamageInfo(DamageDefOf.Cut, amount, 0f, -1f, caster, part);
+            damage.SetIgnoreArmor(true);
+            target.TakeDamage(damage);
         }
 
         private void ApplyPulse(Pawn p, Pawn caster, DomainExtension props, bool doDamage, float damage, int stunTicks, float resist)

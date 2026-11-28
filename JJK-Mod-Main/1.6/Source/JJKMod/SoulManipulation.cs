@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
 using TaranMagicFramework;
@@ -55,10 +56,12 @@ namespace JJKMod
             return p != null && owner != null && p.kindDef == Kind && p.Faction == owner.Faction;
         }
 
-        public static Pawn SpawnSoul(Pawn owner, IntVec3 cell)
+        public static Pawn SpawnSoul(Pawn owner, IntVec3 cell, int appearance = CompTransfiguredSoulAppearance.Unassigned)
         {
             if (owner?.Map == null || Kind == null) return null;
             Pawn soul = PawnGenerator.GeneratePawn(Kind, owner.Faction);
+            var soulAppearance = soul.TryGetComp<CompTransfiguredSoulAppearance>();
+            if (soulAppearance != null) soulAppearance.StoredVariant = appearance;
             if (soul.Faction != owner.Faction) soul.SetFaction(owner.Faction, owner);
             TrainFully(owner, soul);
             if (soul.playerSettings != null) soul.playerSettings.followDrafted = true;
@@ -95,6 +98,18 @@ namespace JJKMod
                     tamee.training.Train(td, tamer, complete: true);
                 }
             }
+        }
+    }
+
+    public class StoredSoulAppearances : IExposable
+    {
+        public List<int> Variants = new List<int>();
+
+        public void ExposeData()
+        {
+            Scribe_Collections.Look(ref Variants, "variants", LookMode.Value);
+            if (Scribe.mode == LoadSaveMode.PostLoadInit && Variants == null)
+                Variants = new List<int>();
         }
     }
 
@@ -160,7 +175,9 @@ namespace JJKMod
 
             GameComponent_JJK gc = GameComponent_JJK.Instance;
             if (gc == null) return;
-            gc.AddStoredSoul(pawn, 1);
+            int appearance = target.TryGetComp<CompTransfiguredSoulAppearance>()?.Variant
+                ?? CompTransfiguredSoulAppearance.Unassigned;
+            gc.StoreSoulAppearance(pawn, appearance);
             FleckMaker.ThrowSmoke(target.DrawPos, map, 1.5f);
             if (!target.Destroyed) target.Destroy(DestroyMode.Vanish);
             if (pawn.Spawned)
@@ -199,9 +216,9 @@ namespace JJKMod
             else
             {
                 // Redeploy as a fighting summon at the target cell.
-                if (!gc.ConsumeStoredSoul(pawn)) return;
+                if (TransfiguredSoulUtil.Kind == null || !gc.ConsumeStoredSoul(pawn, out int appearance)) return;
                 IntVec3 cell = curTarget.Cell.IsValid ? curTarget.Cell : pawn.Position;
-                TransfiguredSoulUtil.SpawnSoul(pawn, CellFinder.RandomClosewalkCellNear(cell, map, 2));
+                TransfiguredSoulUtil.SpawnSoul(pawn, CellFinder.RandomClosewalkCellNear(cell, map, 2), appearance);
             }
         }
 
