@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  "/" is the mod root: About, Languages, Textures and Sounds are shared by every
+  supported game version. Each version folder holds only its own Defs and
+  Assemblies. To support another version, add e.g.:
+    <v1.7>
+      <li>/</li>
+      <li>1.7</li>
+    </v1.7>
+-->
+<loadFolders>
+  <v1.6>
+    <li>/</li>
+    <li>1.6</li>
+  </v1.6>
+</loadFolders>

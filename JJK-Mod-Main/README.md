@@ -26,8 +26,11 @@ binding vows, cursed tools, puppet construction, schools, clans and expeditions.
 | Royalty, Ideology, Odyssey | Optional. Jujutsu belief paths require Ideology; some animal appearances use Odyssey with fallbacks when absent. |
 
 1. Install the required DLC and dependency mods.
-2. Place the Rim-Kaisen folder in RimWorld's `Mods/` directory. `About/` and
-   `1.6/` should be directly inside that folder.
+2. Place the Rim-Kaisen folder in RimWorld's `Mods/` directory. `About/`,
+   `Languages/`, `Textures/`, `Sounds/` and `1.6/` should be directly inside
+   that folder. Art and audio live in the shared root `Textures/` and `Sounds/`
+   folders (loaded for every game version through `LoadFolders.xml`'s `/`
+   entry); only version-specific `Defs/` and `Assemblies/` sit under `1.6/`.
 3. Enable Rim-Kaisen after its dependencies. Relevant load order:
    **Harmony → RimWorld Core and enabled DLC → Taran Magic Framework →
    Rim-Kaisen**. Keep official DLC in the game's normal
@@ -543,7 +546,7 @@ ritual save/load and targeting-command checks.
 
 - **Workspace artwork is incomplete.** The installed textured build contains artwork
   absent from this source folder. Preserve that artwork when deploying; some new objects
-  reuse existing or vanilla graphics. Art belongs under `1.6/Textures/...`.
+  reuse existing or vanilla graphics. Art belongs under `Textures/...`.
 - Balance is first-pass and expected to be tuned in play.
 - Save/load and migration checks cover the scenarios documented in the QA reports;
   exhaustive compatibility with other mods and all existing saves is not established.
