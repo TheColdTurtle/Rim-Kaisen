@@ -45,7 +45,10 @@ namespace JJKMod
         }
         public void Add(Pawn p, string key, string detail = "")
         {
-            if (p != null && p.Faction != Faction.OfPlayer) return;
+            // SilentFail: world generation creates graded faction leaders before the
+            // player faction exists, and Faction.OfPlayer logs an error there.
+            Faction player = Faction.OfPlayerSilentFail;
+            if (p != null && (player == null || p.Faction != player)) return;
             if (p != null)
             {
                 var r = For(p);

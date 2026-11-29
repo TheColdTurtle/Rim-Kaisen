@@ -118,15 +118,29 @@ namespace JJKMod
         }
         public bool Teacher(Pawn p, Map map) => p?.Spawned == true && p.Map == map && !p.Dead && !p.Downed && !p.Drafted && !p.InMentalState
             && (p.Faction == Faction.OfPlayer || p == instructor && Find.TickManager.TicksGame < instructorLeaves && !p.HostileTo(Faction.OfPlayer))
-            && JJK_GradeUtility.IsSorcerer(p) && GameComponent_JJK.Instance.GetGrade(p) >= SorcererGrade.Grade2;
+            && JJK_GradeUtility.IsSorcerer(p)
+            && (GameComponent_JJK.Instance.GetGrade(p) >= SorcererGrade.Grade2 || JujutsuIdeology.IsMentor(p));
+        private List<SchoolStudent> Cohort(Map map, Pawn teacher, Thing desk)
+        {
+            int day = Find.TickManager.TicksGame / 60000;
+            return students.Where(s => !s.graduated && s.pawn != teacher && ColonyLifeUtility.Available(s.pawn) && !s.pawn.Drafted
+                && s.pawn.Map == map && s.lastLessonDay != day && s.pawn.CanReach(desk, PathEndMode.Touch, Danger.Some)).ToList();
+        }
+        // Null when a class can start; otherwise the player-facing reason it cannot.
+        public string ClassBlocker(Map map, Pawn teacher)
+        {
+            var desk = Classroom(map);
+            if (desk == null) return "Build a jujutsu school desk first.";
+            if (!Teacher(teacher, map)) return "The teacher must be conscious, undrafted, and a Grade 2+ sorcerer or the jujutsu mentor.";
+            if (teacher.CurJob?.def == DefDatabase<JobDef>.GetNamed("JJK_TeachClass")) return "A class is already in progress.";
+            if (!teacher.CanReach(desk, PathEndMode.Touch, Danger.Some)) return "The school desk is unreachable.";
+            if (Cohort(map, teacher, desk).Count == 0) return "No enrolled student can attend a lesson today.";
+            return null;
+        }
         public bool StartClass(Map map, Pawn teacher)
         {
-            var desk = Classroom(map); int day = Find.TickManager.TicksGame / 60000;
-            if (desk == null || !Teacher(teacher, map) || !teacher.CanReach(desk, PathEndMode.Touch, Danger.Some)
-                || teacher.CurJob?.def == DefDatabase<JobDef>.GetNamed("JJK_TeachClass")) return false;
-            var cohort = students.Where(s => !s.graduated && s.pawn != teacher && ColonyLifeUtility.Available(s.pawn) && !s.pawn.Drafted
-                && s.pawn.Map == map && s.lastLessonDay != day && s.pawn.CanReach(desk, PathEndMode.Touch, Danger.Some)).ToList();
-            if (cohort.Count == 0) return false;
+            if (ClassBlocker(map, teacher) != null) return false;
+            var desk = Classroom(map); var cohort = Cohort(map, teacher, desk);
             teacher.jobs.TryTakeOrderedJob(JobMaker.MakeJob(DefDatabase<JobDef>.GetNamed("JJK_TeachClass"), desk));
             foreach (var s in cohort)
             {
@@ -292,7 +306,7 @@ namespace JJKMod
             var view = new Rect(0, 0, rect.width - 24, 1800 + gc.students.Count * 130 + gc.rivals.Count * 100);
             Widgets.BeginScrollView(rect, ref scroll, view); var list = new Listing_Standard(); list.Begin(view);
             list.Label("Jujutsu school");
-            list.Label("Build a school desk. Group classes require a Grade 2+ teacher and count once per student per day. Graduation needs five lesson days and two supervised expeditions. Research work maintains vaults; order school classes here.");
+            list.Label("Build a school desk. Group classes require a Grade 2+ teacher (or the ideology's jujutsu mentor, who can also start them from their role ability) and count once per student per day. Graduation needs five lesson days and two supervised expeditions. Research work maintains vaults; order school classes here.");
             if (map?.IsPlayerHome == true)
             {
                 if (list.ButtonText("Student intake — 150 silver; once per 10 days; random innate talent"))
@@ -305,9 +319,9 @@ namespace JJKMod
                 if (list.ButtonText("Start group lesson — choose teacher"))
                 {
                     var teachers = map.mapPawns.AllPawnsSpawned.Where(p => gc.Teacher(p, map)).ToList();
-                    if (teachers.Count == 0) ColonyLifeUtility.Reject("A conscious, undrafted Grade 2+ teacher must be present.");
+                    if (teachers.Count == 0) ColonyLifeUtility.Reject("A conscious, undrafted Grade 2+ teacher or jujutsu mentor must be present.");
                     else Find.WindowStack.Add(new FloatMenu(teachers.Select(p => new FloatMenuOption(p.LabelShortCap, () =>
-                    { if (!gc.StartClass(map, p)) ColonyLifeUtility.Reject("No eligible students, no reachable school desk, or class already in progress."); })).ToList()));
+                    { if (!gc.StartClass(map, p)) ColonyLifeUtility.Reject(gc.ClassBlocker(map, p) ?? "The lesson could not start."); })).ToList()));
                 }
             }
             if (gc.instructor != null) list.Label("Visiting instructor: " + gc.instructor.LabelShortCap + " — " + Mathf.Max(0, gc.instructorLeaves - Find.TickManager.TicksGame).ToStringTicksToPeriod());

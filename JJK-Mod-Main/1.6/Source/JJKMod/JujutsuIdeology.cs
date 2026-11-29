@@ -2,6 +2,7 @@ using System.Linq;
 using HarmonyLib;
 using RimWorld;
 using Verse;
+using Verse.Sound;
 
 namespace JJKMod
 {
@@ -27,6 +28,55 @@ namespace JJKMod
         }
         public static Pawn Leader(Pawn p) => p?.Ideo?.PreceptsListForReading.OfType<Precept_Role>()
             .FirstOrDefault(r => r.def.leaderRole)?.ChosenPawnSingle();
+        public const string MentorRole = "JJK_IdeoRole_JujutsuMentor";
+        // True only while the pawn holds an active Jujutsu mentor role in their own ideology.
+        public static bool IsMentor(Pawn p)
+        {
+            if (!ModsConfig.IdeologyActive || p?.Ideo == null) return false;
+            var role = p.Ideo.GetRole(p);
+            return role != null && role.def.defName == MentorRole && role.Active;
+        }
+    }
+
+    public class RoleRequirement_JujutsuSorcerer : RoleRequirement
+    {
+        public override string GetLabel(Precept_Role role) => "Must be an awakened jujutsu sorcerer";
+        public override bool Met(Pawn p, Precept_Role role) => JJK_GradeUtility.IsSorcerer(p);
+    }
+
+    // The mentor role's lesson ability. The gizmo orders the class directly instead of casting,
+    // because the class reassigns the mentor's own job.
+    public class CompAbilityEffect_StartJujutsuLesson : CompAbilityEffect
+    {
+        public override bool GizmoDisabled(out string reason)
+        {
+            var p = parent.pawn;
+            reason = p?.Map == null ? "Must be on a map." : GameComponent_ColonyLife.Instance?.ClassBlocker(p.Map, p);
+            return reason != null || base.GizmoDisabled(out reason);
+        }
+        public override void Apply(LocalTargetInfo target, LocalTargetInfo dest)
+        {
+            base.Apply(target, dest);
+            Command_StartJujutsuLesson.Begin(parent.pawn);
+        }
+    }
+
+    public class Command_StartJujutsuLesson : Command_Ability
+    {
+        public Command_StartJujutsuLesson(Ability ability, Pawn pawn) : base(ability, pawn) { }
+        public override void ProcessInput(UnityEngine.Event ev)
+        {
+            CurActivateSound?.PlayOneShotOnCamera();
+            Begin(Pawn);
+        }
+        public static void Begin(Pawn p)
+        {
+            var gc = GameComponent_ColonyLife.Instance;
+            string blocker = p?.Map == null ? "Must be on a map." : gc?.ClassBlocker(p.Map, p);
+            if (blocker == null && gc.StartClass(p.Map, p))
+                Messages.Message(p.LabelShortCap + " is gathering students for a jujutsu lesson.", p, MessageTypeDefOf.SilentInput, false);
+            else Messages.Message(blocker ?? "The lesson could not start.", p, MessageTypeDefOf.RejectInput, false);
+        }
     }
 
     public class ThoughtWorker_JujutsuEthic : ThoughtWorker_Precept

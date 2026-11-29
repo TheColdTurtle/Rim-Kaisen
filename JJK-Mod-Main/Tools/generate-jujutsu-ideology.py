@@ -74,6 +74,39 @@ items(indifferent,'requiredMemes',['JJK_Meme_Supremacy','JJK_Meme_Sovereign','JJ
 for event in ['Service','Exorcism','Mentorship','Victory','Discovery']:
     definition('HistoryEventDef','JJK_Ideo_'+event,event.lower())
 
+# Shared mentor role: every Jujutsu path has one, and its holder can open group school lessons.
+MENTOR_ROLE='JJK_IdeoRole_JujutsuMentor'
+MENTOR_ABILITY='JJK_StartJujutsuLesson'
+ability=definition('AbilityDef',MENTOR_ABILITY,'start jujutsu lesson')
+node(ability,'description','Call enrolled students to the jujutsu school desk and begin a group lesson immediately. '
+     'Each student can attend one lesson per day. Needs a school desk and at least one enrolled student who has not had a lesson today.')
+node(ability,'iconPath','UI/Abilities/ResearchCommand')
+node(ability,'gizmoClass','JJKMod.Command_StartJujutsuLesson')
+node(ability,'targetRequired','False');node(ability,'hostile','false')
+node(ability,'casterMustBeCapableOfViolence','false');node(ability,'showWhenDrafted','false')
+node(ability,'displayGizmoWhileUndrafted','True');node(ability,'disableGizmoWhileUndrafted','False')
+verb=node(ability,'verbProperties');node(verb,'verbClass','Verb_CastAbility');node(verb,'range',-1)
+acomps=node(ability,'comps')
+node(node(acomps,'li',Class='CompProperties_AbilityRequiresCapacity'),'capacity','Talking')
+node(node(acomps,'li',Class='CompProperties_AbilityEffect'),'compClass','JJKMod.CompAbilityEffect_StartJujutsuLesson')
+namer=definition('RulePackDef',MENTOR_ROLE)
+rules=node(node(namer,'rulePack'),'rulesStrings')
+for rule in ['r_roleName(p=3)->jujutsu mentor','r_roleName->[memeAdjective] mentor','r_roleName->sensei of [memeConcept]']:
+    node(rules,'li',rule)
+role=definition('PreceptDef',MENTOR_ROLE,'jujutsu mentor',ParentName='PreceptRoleSingleBase')
+node(role,'description','A teacher of the next generation, in the spirit of Gojo at Jujutsu High. The mentor can start '
+     'a group lesson at the jujutsu school desk at any time and may teach classes even below Grade 2. '
+     'The role must be held by an awakened sorcerer. It does not grant techniques or cursed energy.')
+node(role,'iconPath','UI/Roles/SpecialistResearch');node(role,'nameMaker',MENTOR_ROLE)
+node(role,'displayOrderInImpact',3)
+reqs=node(role,'roleRequirements')
+node(node(reqs,'li',Class='RoleRequirement_SameIdeo'),'labelKey','RoleRequirementLabelSameIdeo')
+node(node(reqs,'li',Class='RoleRequirement_SupremeGender'),'labelKey','RoleRequirementLabelSupremeGender')
+node(reqs,'li',Class='JJKMod.RoleRequirement_JujutsuSorcerer')
+items(role,'roleTags',['JJK_JujutsuMentor'])
+items(role,'requiredMemes',['JJK_Meme_'+p[0] for p in paths])
+items(role,'grantedAbilities',[MENTOR_ABILITY])
+
 for ethic,label,icon,impact,lore,required,mechanics,memories,moods,social,stats,ritual_label in paths:
     meme_name='JJK_Meme_'+ethic
     precept_name='JJK_Ethic_'+ethic
@@ -85,7 +118,7 @@ for ethic,label,icon,impact,lore,required,mechanics,memories,moods,social,stats,
     node(meme,'randomizationSelectionWeightFactor',0) # Opt-in; no unrequested NPC ideology replacement.
     extension(meme,ethic)
     require=node(meme,'requireOne')
-    for precept in [precept_name]+required: items(require,'li',[precept])
+    for precept in [precept_name,MENTOR_ROLE]+required: items(require,'li',[precept])
     rr=node(node(meme,'requiredRituals'),'li'); node(rr,'precept',ritual_name);node(rr,'pattern','CelebrationPartyChat')
     rules=node(node(meme,'generalRules'),'rulesStrings')
     adjective,creed={'Guardian':('protective','guardianship'),'Reform':('reformist','school'),

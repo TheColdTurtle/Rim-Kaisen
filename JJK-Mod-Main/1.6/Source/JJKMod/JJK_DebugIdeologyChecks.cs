@@ -47,6 +47,7 @@ namespace JJKMod
                     check(ideo.HasPrecept(Def<PreceptDef>("JJK_Ethic_" + ethic)), ethic + " required philosophy precept");
                     check(meme.requireOne.All(group => group.Any(ideo.HasPrecept)), ethic + " all required vanilla precepts");
                     check(ideo.PreceptsListForReading.OfType<Precept_Ritual>().Any(r => r.def.defName == "JJK_Gathering_" + ethic), ethic + " native gathering generated");
+                    check(ideo.PreceptsListForReading.OfType<Precept_Role>().Count(r => r.def.defName == JujutsuIdeology.MentorRole) == 1, ethic + " jujutsu mentor role generated");
                     check(!ideo.memes.Any(m => m != meme && m.GetModExtension<JujutsuEthicExtension>() != null), ethic + " no competing JJK philosophy");
                     check(p.genes.GenesListForReading.Count == genes, ethic + " conversion grants no genes");
                     var memoryComps = Def<PreceptDef>("JJK_Ethic_" + ethic).comps.OfType<PreceptComp_SelfTookMemoryThought>();
@@ -102,6 +103,18 @@ namespace JJKMod
                 plan.enabled = true;
                 check(JujutsuTraining.Complete(plan) > 0 && p.needs.mood.thoughts.memories.Memories.Any(m => m.def == mentorMemory)
                     && other.needs.mood.thoughts.memories.Memories.Any(m => m.def == mentorMemory), "actual completed practice rewards pupil and mentor");
+                var mentorRole = p.Ideo.PreceptsListForReading.OfType<Precept_Role>().First(r => r.def.defName == JujutsuIdeology.MentorRole);
+                check(mentorRole.def.roleRequirements.OfType<RoleRequirement_JujutsuSorcerer>().All(r => r.Met(p, mentorRole) && !r.Met(ordinary, mentorRole)), "mentor role requires an awakened sorcerer");
+                var school = GameComponent_ColonyLife.Instance;
+                GameComponent_JJK.Instance.SetGrade(p, SorcererGrade.Grade4);
+                bool juniorTeaches = school.Teacher(p, map);
+                mentorRole.Assign(p, true);
+                check(!juniorTeaches && JujutsuIdeology.IsMentor(p) == mentorRole.Active && school.Teacher(p, map) == mentorRole.Active,
+                    "active mentor role lets a Grade 4 sorcerer teach (role active=" + mentorRole.Active + ")");
+                check(!mentorRole.Active || p.abilities.AllAbilitiesForReading.Any(a => a.def.defName == "JJK_StartJujutsuLesson"), "mentor role grants the lesson ability");
+                check(school.ClassBlocker(map, p) != null, "lesson ability reports a reason when no class can start");
+                mentorRole.Unassign(p, false);
+                check(!JujutsuIdeology.IsMentor(p) && !school.Teacher(p, map), "unassigned Grade 4 sorcerer cannot teach");
                 p.ideo.SetIdeo(ideos[(int)JujutsuEthic.Evolution]);
                 var discovery = Def<ThoughtDef>("JJK_IdeoMemory_Evolution_Discovery");
                 p.needs.mood.thoughts.memories.RemoveMemoriesOfDef(discovery);
@@ -161,6 +174,45 @@ namespace JJKMod
             }
             Find.WindowStack.Add(new Dialog_Ideo(shown));
             Log.Message("[JJK Ideology QA] Six preview followers created for UI and save/load checks; use only in a disposable QA save.");
+        }
+
+        private static Pawn stagedMentor;
+        private static List<Pawn> stagedStudents = new List<Pawn>();
+        // Disposable-QA only: converts the colony to The New Generation and stages a Grade 4 mentor class.
+        [DebugAction("Rim-Kaisen", "Stage jujutsu mentor lesson", false, false, true, false, false, 0, false,
+            actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void StageMentor()
+        {
+            var map = Find.CurrentMap; var cell = JJK_DebugAdvancedPuppetChecks.Clear(map);
+            var preset = Def<IdeoPresetDef>("JJK_Preset_Reform");
+            var ideo = IdeoGenerator.GenerateIdeo(new IdeoGenerationParms(Faction.OfPlayer.def, forcedMemes: preset.memes, forceNoWeaponPreference: true));
+            ideo.name = preset.label; Find.IdeoManager.Add(ideo);
+            stagedMentor = Human(map, cell, "Mentor QA", true);
+            stagedStudents = new List<Pawn> { Human(map, cell + IntVec3.East * 3, "Student QA A", true), Human(map, cell + IntVec3.East * 4, "Student QA B", false) };
+            foreach (var p in map.mapPawns.FreeColonistsSpawned) p.ideo.SetIdeo(ideo);
+            Faction.OfPlayer.ideos.SetPrimary(ideo);
+            GameComponent_JJK.Instance.SetGrade(stagedMentor, SorcererGrade.Grade4);
+            var desk = ThingMaker.MakeThing(Def<ThingDef>("JJK_SchoolDesk"));
+            desk.SetFaction(Faction.OfPlayer); GenSpawn.Spawn(desk, cell + IntVec3.North * 4, map);
+            var school = GameComponent_ColonyLife.Instance;
+            foreach (var s in stagedStudents) school.Enroll(s);
+            var role = ideo.PreceptsListForReading.OfType<Precept_Role>().First(r => r.def.defName == JujutsuIdeology.MentorRole);
+            role.Assign(stagedMentor, true);
+            foreach (var r in ideo.PreceptsListForReading.OfType<Precept_Role>()) r.RecacheActivity();
+            Find.Selector.ClearSelection(); Find.Selector.Select(stagedMentor);
+            Log.Message("[JJK Mentor QA] staged: role=" + role.LabelCap + " active=" + role.Active + " isMentor=" + JujutsuIdeology.IsMentor(stagedMentor)
+                + " teacher=" + school.Teacher(stagedMentor, map) + " blocker=" + (school.ClassBlocker(map, stagedMentor) ?? "none")
+                + " ability=" + stagedMentor.abilities.AllAbilitiesForReading.Any(a => a.def.defName == "JJK_StartJujutsuLesson"));
+        }
+        [DebugAction("Rim-Kaisen", "Report jujutsu mentor lesson", false, false, true, false, false, 0, false,
+            actionType = DebugActionType.Action, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void ReportMentor()
+        {
+            if (stagedMentor == null) { Log.Message("[JJK Mentor QA] nothing staged"); return; }
+            var school = GameComponent_ColonyLife.Instance;
+            Log.Message("[JJK Mentor QA] mentor job=" + stagedMentor.CurJobDef?.defName + " blocker=" + (school.ClassBlocker(stagedMentor.Map, stagedMentor) ?? "none") + "; "
+                + string.Join("; ", stagedStudents.Select(p => p.LabelShort + " job=" + p.CurJobDef?.defName + " lessons="
+                    + school.students.FirstOrDefault(s => s.pawn == p)?.lessons + " mentor=" + school.students.FirstOrDefault(s => s.pawn == p)?.mentor?.LabelShort)));
         }
 
         [DebugAction("Rim-Kaisen", "Preview ideology preset page", false, false, true, false, false, 0, false,

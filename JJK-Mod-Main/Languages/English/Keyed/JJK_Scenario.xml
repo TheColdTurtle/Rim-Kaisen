@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+
+  <!-- Jujutsu Sorcerers scenario -->
+  <JJK_ScenPart_StartingGrade>{0} colonists start at {1}.</JJK_ScenPart_StartingGrade>
+  <JJK_Scenario_JujutsuSorcerers_Start>The curtain lifted hours ago, but nobody came to collect you. Your phones have no signal and the school isn't answering. The curse you were sent to exorcise is gone, and the land around you is full of others.\n\nYou are sorcerers. The instructor knows how to refine cursed residue into usable materials. Build a base, hold out against the curses, and grow stronger.\n\nCorpses left lying around draw cursed spirits. Bury or burn your dead.</JJK_Scenario_JujutsuSorcerers_Start>
+
+</LanguageData>

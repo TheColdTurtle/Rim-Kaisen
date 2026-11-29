@@ -49,6 +49,72 @@
     <defName>JJK_Ideo_Discovery</defName>
     <label>discovery</label>
   </HistoryEventDef>
+  <AbilityDef MayRequire="Ludeon.RimWorld.Ideology">
+    <defName>JJK_StartJujutsuLesson</defName>
+    <label>start jujutsu lesson</label>
+    <description>Call enrolled students to the jujutsu school desk and begin a group lesson immediately. Each student can attend one lesson per day. Needs a school desk and at least one enrolled student who has not had a lesson today.</description>
+    <iconPath>UI/Abilities/ResearchCommand</iconPath>
+    <gizmoClass>JJKMod.Command_StartJujutsuLesson</gizmoClass>
+    <targetRequired>False</targetRequired>
+    <hostile>false</hostile>
+    <casterMustBeCapableOfViolence>false</casterMustBeCapableOfViolence>
+    <showWhenDrafted>false</showWhenDrafted>
+    <displayGizmoWhileUndrafted>True</displayGizmoWhileUndrafted>
+    <disableGizmoWhileUndrafted>False</disableGizmoWhileUndrafted>
+    <verbProperties>
+      <verbClass>Verb_CastAbility</verbClass>
+      <range>-1</range>
+    </verbProperties>
+    <comps>
+      <li Class="CompProperties_AbilityRequiresCapacity">
+        <capacity>Talking</capacity>
+      </li>
+      <li Class="CompProperties_AbilityEffect">
+        <compClass>JJKMod.CompAbilityEffect_StartJujutsuLesson</compClass>
+      </li>
+    </comps>
+  </AbilityDef>
+  <RulePackDef MayRequire="Ludeon.RimWorld.Ideology">
+    <defName>JJK_IdeoRole_JujutsuMentor</defName>
+    <rulePack>
+      <rulesStrings>
+        <li>r_roleName(p=3)-&gt;jujutsu mentor</li>
+        <li>r_roleName-&gt;[memeAdjective] mentor</li>
+        <li>r_roleName-&gt;sensei of [memeConcept]</li>
+      </rulesStrings>
+    </rulePack>
+  </RulePackDef>
+  <PreceptDef MayRequire="Ludeon.RimWorld.Ideology" ParentName="PreceptRoleSingleBase">
+    <defName>JJK_IdeoRole_JujutsuMentor</defName>
+    <label>jujutsu mentor</label>
+    <description>A teacher of the next generation, in the spirit of Gojo at Jujutsu High. The mentor can start a group lesson at the jujutsu school desk at any time and may teach classes even below Grade 2. The role must be held by an awakened sorcerer. It does not grant techniques or cursed energy.</description>
+    <iconPath>UI/Roles/SpecialistResearch</iconPath>
+    <nameMaker>JJK_IdeoRole_JujutsuMentor</nameMaker>
+    <displayOrderInImpact>3</displayOrderInImpact>
+    <roleRequirements>
+      <li Class="RoleRequirement_SameIdeo">
+        <labelKey>RoleRequirementLabelSameIdeo</labelKey>
+      </li>
+      <li Class="RoleRequirement_SupremeGender">
+        <labelKey>RoleRequirementLabelSupremeGender</labelKey>
+      </li>
+      <li Class="JJKMod.RoleRequirement_JujutsuSorcerer" />
+    </roleRequirements>
+    <roleTags>
+      <li>JJK_JujutsuMentor</li>
+    </roleTags>
+    <requiredMemes>
+      <li>JJK_Meme_Guardian</li>
+      <li>JJK_Meme_Reform</li>
+      <li>JJK_Meme_Clan</li>
+      <li>JJK_Meme_Supremacy</li>
+      <li>JJK_Meme_Sovereign</li>
+      <li>JJK_Meme_Evolution</li>
+    </requiredMemes>
+    <grantedAbilities>
+      <li>JJK_StartJujutsuLesson</li>
+    </grantedAbilities>
+  </PreceptDef>
   <MemeDef MayRequire="Ludeon.RimWorld.Ideology">
     <defName>JJK_Meme_Guardian</defName>
     <label>Guardians of Humanity</label>
@@ -70,6 +136,9 @@ Protection is a duty. Completing a school contract grants +4 mood for 3 days; pe
     <requireOne>
       <li>
         <li>JJK_Ethic_Guardian</li>
+      </li>
+      <li>
+        <li>JJK_IdeoRole_JujutsuMentor</li>
       </li>
       <li>
         <li>Charity_Important</li>
@@ -223,6 +292,9 @@ Completing an actual mentored jujutsu practice session grants both participating
         <li>JJK_Ethic_Reform</li>
       </li>
       <li>
+        <li>JJK_IdeoRole_JujutsuMentor</li>
+      </li>
+      <li>
         <li>Charity_Worthwhile</li>
       </li>
       <li>
@@ -335,6 +407,9 @@ A living Grade 1 or higher sorcerer in the ideology leader role grants +3 mood; 
     <requireOne>
       <li>
         <li>JJK_Ethic_Clan</li>
+      </li>
+      <li>
+        <li>JJK_IdeoRole_JujutsuMentor</li>
       </li>
       <li>
         <li>Execution_RespectedIfGuilty</li>
@@ -493,6 +568,9 @@ With at least two free colonists present, any non-sorcerer colonist causes -5 mo
         <li>JJK_Ethic_Supremacy</li>
       </li>
       <li>
+        <li>JJK_IdeoRole_JujutsuMentor</li>
+      </li>
+      <li>
         <li>Execution_DontCare</li>
       </li>
       <li>
@@ -649,6 +727,9 @@ Personally killing a standing hostile with combat power at least 100 and at leas
         <li>JJK_Ethic_Sovereign</li>
       </li>
       <li>
+        <li>JJK_IdeoRole_JujutsuMentor</li>
+      </li>
+      <li>
         <li>JJK_Charity_Indifferent</li>
       </li>
       <li>
@@ -777,6 +858,9 @@ Finishing a Jujutsu research project grants believers on player home maps +5 moo
     <requireOne>
       <li>
         <li>JJK_Ethic_Evolution</li>
+      </li>
+      <li>
+        <li>JJK_IdeoRole_JujutsuMentor</li>
       </li>
       <li>
         <li>Research_Fast</li>

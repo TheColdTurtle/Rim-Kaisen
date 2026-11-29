@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- ===================================================================== -->
+  <!-- "Jujutsu Sorcerers" starting scenario: the whole crew are sorcerers.     -->
+  <!-- Sorcerer status comes from PawnKindSorcererExtension, the same path the  -->
+  <!-- school factions use (JJK_Utils.TryRollCursedGenes). Starting-pawn        -->
+  <!-- rerolls regenerate through the pawnkind, so every candidate on the page  -->
+  <!-- is a sorcerer with one random non-flagship technique. Techniques stay    -->
+  <!-- random: this scenario guarantees a reserve, not a chosen technique.      -->
+  <!-- ===================================================================== -->
+
+  <ScenPartDef>
+    <defName>JJK_StartingSorcererGrade</defName>
+    <label>starting sorcerer grade</label>
+    <scenPartClass>JJKMod.ScenPart_StartingSorcererGrade</scenPartClass>
+    <category>PlayerPawnModifier</category>
+    <selectionWeight>0</selectionWeight>
+    <summaryPriority>458</summaryPriority>
+  </ScenPartDef>
+
+  <!-- grade stays Grade4 on both kinds. A higher extension grade would call    -->
+  <!-- SetGrade for every discarded reroll; the instructor's grade is applied   -->
+  <!-- after landing by ScenPart_StartingSorcererGrade instead.                 -->
+  <PawnKindDef ParentName="BasePlayerPawnKind">
+    <defName>JJK_PlayerSorcererStudent</defName>
+    <label>jujutsu student</label>
+    <defaultFactionDef>PlayerColony</defaultFactionDef>
+    <minGenerationAge>15</minGenerationAge>
+    <maxGenerationAge>19</maxGenerationAge>
+    <chemicalAddictionChance>0</chemicalAddictionChance>
+    <apparelTags>
+      <li>IndustrialBasic</li>
+    </apparelTags>
+    <apparelRequired>
+      <li>JJK_TokyoUniform</li>
+    </apparelRequired>
+    <apparelAllowHeadgearChance>0</apparelAllowHeadgearChance>
+    <apparelMoney>350~600</apparelMoney>
+    <backstoryCryptosleepCommonality>0</backstoryCryptosleepCommonality>
+    <techHediffsChance>0</techHediffsChance>
+    <initialResistanceRange>13~21</initialResistanceRange>
+    <modExtensions>
+      <li Class="JJKMod.PawnKindSorcererExtension">
+        <reserve>JJK_AverageReserves</reserve>
+        <sorcererChance>1.0</sorcererChance>
+        <grade>Grade4</grade>
+        <techniqueCount>1</techniqueCount>
+      </li>
+    </modExtensions>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="BasePlayerPawnKind">
+    <defName>JJK_PlayerSorcererInstructor</defName>
+    <label>jujutsu instructor</label>
+    <defaultFactionDef>PlayerColony</defaultFactionDef>
+    <minGenerationAge>24</minGenerationAge>
+    <maxGenerationAge>42</maxGenerationAge>
+    <chemicalAddictionChance>0.04</chemicalAddictionChance>
+    <apparelTags>
+      <li>IndustrialBasic</li>
+    </apparelTags>
+    <apparelRequired>
+      <li>JJK_TokyoUniform</li>
+    </apparelRequired>
+    <apparelAllowHeadgearChance>0</apparelAllowHeadgearChance>
+    <apparelMoney>350~600</apparelMoney>
+    <backstoryCryptosleepCommonality>0</backstoryCryptosleepCommonality>
+    <techHediffsChance>0</techHediffsChance>
+    <initialResistanceRange>13~21</initialResistanceRange>
+    <modExtensions>
+      <li Class="JJKMod.PawnKindSorcererExtension">
+        <reserve>JJK_DeepReserves</reserve>
+        <sorcererChance>1.0</sorcererChance>
+        <grade>Grade4</grade>
+        <techniqueCount>1</techniqueCount>
+      </li>
+    </modExtensions>
+  </PawnKindDef>
+
+  <ScenarioDef ParentName="ScenarioBase">
+    <defName>JJK_Scenario_JujutsuSorcerers</defName>
+    <label>Jujutsu Sorcerers</label>
+    <description>A Jujutsu High instructor and three students were sent out to exorcise a curse nobody had graded properly. The curtain came down, the assistant manager's car never came back, and the school has gone silent. Every one of you is a sorcerer. You have your techniques, a few cursed tools and some supplies, and this land is thick with curses.\n\nAll starting colonists have a cursed energy reserve and one random cursed technique. The instructor has deep reserves and starts at grade 2. The students have average reserves and start at grade 4.</description>
+    <scenario>
+      <summary>An instructor and three students from Jujutsu High, every one a sorcerer, cut off from the school.</summary>
+      <parts>
+
+        <!-- Config pages -->
+        <li Class="ScenPart_ConfigPage_ConfigureStartingPawns_KindDefs">
+          <def>ConfigurePawnsKindDefs</def>
+          <pawnChoiceCount>8</pawnChoiceCount>
+          <leftBehindPawnKind>JJK_PlayerSorcererStudent</leftBehindPawnKind>
+          <kindCounts>
+            <li>
+              <kindDef>JJK_PlayerSorcererInstructor</kindDef>
+              <count>1</count>
+              <requiredAtStart>true</requiredAtStart>
+            </li>
+            <li>
+              <kindDef>JJK_PlayerSorcererStudent</kindDef>
+              <count>3</count>
+            </li>
+          </kindCounts>
+        </li>
+
+        <!-- They walk in; there is no ship and no cryptosleep. -->
+        <li Class="ScenPart_PlayerPawnsArriveMethod">
+          <def>PlayerPawnsArriveMethod</def>
+          <method>Standing</method>
+          <visible>false</visible>
+        </li>
+
+        <!-- Player pawns modifiers -->
+        <li Class="JJKMod.ScenPart_StartingSorcererGrade">
+          <def>JJK_StartingSorcererGrade</def>
+          <kindDef>JJK_PlayerSorcererInstructor</kindDef>
+          <grade>Grade2</grade>
+        </li>
+
+        <!-- Starting research: the school already taught them to refine residue. -->
+        <li Class="ScenPart_StartingResearch">
+          <def>StartingResearch</def>
+          <project>JJK_CursedMaterialsRefinement</project>
+        </li>
+
+        <!-- Player starting things -->
+        <li Class="ScenPart_StartingThing_Defined">
+          <def>StartingThing_Defined</def>
+          <thingDef>Silver</thingDef>
+          <count>700</count>
+        </li>
+        <li Class="ScenPart_StartingThing_Defined">
+          <def>StartingThing_Defined</def>
+          <thingDef>MealSurvivalPack</thingDef>
+          <count>50</count>
+        </li>
+        <li Class="ScenPart_StartingThing_Defined">
+          <def>StartingThing_Defined</def>
+          <thingDef>MedicineIndustrial</thingDef>
+          <count>25</count>
+        </li>
+        <li Class="ScenPart_StartingThing_Defined">
+          <def>StartingThing_Defined</def>
+          <thingDef>ComponentIndustrial</thingDef>
+          <count>25</count>
+        </li>
+        <li Class="ScenPart_StartingThing_Defined">
+          <def>StartingThing_Defined</def>
+          <thingDef>JJK_StandardCursedBlade</thingDef>
+          <count>2</count>
+        </li>
+        <li Class="ScenPart_StartingThing_Defined">
+          <def>StartingThing_Defined</def>
+          <thingDef>JJK_StandardCursedSpear</thingDef>
+        </li>
+        <li Class="ScenPart_StartingThing_Defined">
+          <def>StartingThing_Defined</def>
+          <thingDef>Gun_Revolver</thingDef>
+        </li>
+        <li Class="ScenPart_StartingThing_Defined">
+          <def>StartingThing_Defined</def>
+          <thingDef>JJK_CursedEnergyTalisman</thingDef>
+          <count>4</count>
+        </li>
+        <li Class="ScenPart_StartingThing_Defined">
+          <def>StartingThing_Defined</def>
+          <thingDef>JJK_CursedResidue</thingDef>
+          <count>60</count>
+        </li>
+
+        <!-- Scatter some things near player start -->
+        <li Class="ScenPart_ScatterThingsNearPlayerStart">
+          <def>ScatterThingsNearPlayerStart</def>
+          <thingDef>Steel</thingDef>
+          <count>450</count>
+        </li>
+        <li Class="ScenPart_ScatterThingsNearPlayerStart">
+          <def>ScatterThingsNearPlayerStart</def>
+          <thingDef>WoodLog</thingDef>
+          <count>300</count>
+        </li>
+
+        <!-- Game start dialog -->
+        <li Class="ScenPart_GameStartDialog">
+          <def>GameStartDialog</def>
+          <textKey>JJK_Scenario_JujutsuSorcerers_Start</textKey>
+          <closeSound>GameStartSting</closeSound>
+        </li>
+
+      </parts>
+    </scenario>
+  </ScenarioDef>
+
+</Defs>

@@ -44,6 +44,12 @@ when deploying updates. See [known limitations](#status--known-gaps).
 
 ## Getting started
 
+To start with a full crew of sorcerers, pick the **Jujutsu Sorcerers** scenario
+when you create a colony. You get a grade 2 Jujutsu High instructor with deep reserves
+and three grade 4 students with average reserves. Each has one random cursed
+technique and a Tokyo High uniform, and the colony starts with cursed tools,
+talismans, cursed residue, and cursed materials refinement already researched.
+
 1. Open **Options → Mod settings → Rim-Kaisen** to review natural cursed-gene
    generation, progression rates and curse incidents. Generation changes apply
    to future pawns.

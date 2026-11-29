@@ -44,7 +44,7 @@
   </ThingDef>
   <ThingDef ParentName="BuildingBase">
     <defName>JJK_SchoolDesk</defName><label>jujutsu school desk</label>
-    <description>A teaching space for group lessons. Open Jujutsu, then Colony life to enroll colonists, accept student intake, invite instructors and begin classes. A Grade 2 or stronger sorcerer teaches. Students graduate after five lesson days and two supervised expeditions. Education never grants an innate technique.</description>
+    <description>A teaching space for group lessons. Open Jujutsu, then Colony life to enroll colonists, accept student intake, invite instructors and begin classes. A Grade 2 or stronger sorcerer teaches; with Ideology, a Jujutsu path's mentor role can teach at any grade. Students graduate after five lesson days and two supervised expeditions. Education never grants an innate technique.</description>
     <thingClass>Building</thingClass>
     <graphicData><texPath>Things/Building/Production/ResearchBenchSimple</texPath><graphicClass>Graphic_Multi</graphicClass><drawSize>(2,1)</drawSize></graphicData>
     <size>(2,1)</size><altitudeLayer>Building</altitudeLayer><passability>PassThroughOnly</passability><fillPercent>0.5</fillPercent>
